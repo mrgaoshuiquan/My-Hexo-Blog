@@ -17,7 +17,7 @@
     // 手机屏幕（宽度小于 768px）不加载动画，省电省流量，
     // 这时仍然显示 _config.butterfly.yml 里 index_img 设置的随机图
     // 想让手机也显示动画：把下面这一行删掉
-    if (window.innerWidth < 768) return;
+    // if (window.innerWidth < 768) return;
 
     // 系统开启了"减少动态效果"（无障碍设置）时，也不播放动画
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
