@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雨夜值班室</title>
+<style>
+  /* ============================================================
+     雨夜值班室 · 全屏动画页
+     风格：深靛蓝雨夜 + 暖色台灯 + 美短虎斑猫 + 终端屏幕
+     结构（从后到前）：夜空与城市 → 雨幕画布 → 书桌与小物 → 暗角与闪电
+     可直接用 iframe 嵌入博客首页顶图（与猫咪骑行版用法相同）
+     ============================================================ */
+  :root {
+    --bg: #070b16;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); }
+
+  .layer { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+  /* 暗角：让画面中心更亮，边缘沉下去，更有电影感 */
+  .vignette {
+    background:
+      radial-gradient(ellipse at 50% 55%, rgba(0,0,0,0) 45%, rgba(3,5,12,.62) 100%);
+  }
+  /* 远处偶尔的闪电：很淡，只是让天空短暂泛一下冷光 */
+  .flash {
+    background: #9db4ff;
+    mix-blend-mode: screen;
+    opacity: 0;
+    animation: flash 17s infinite;
+  }
+  @keyframes flash {
+    0%, 91%, 100% { opacity: 0; }
+    92%   { opacity: .09; }
+    93%   { opacity: 0; }
+    94.2% { opacity: .15; }
+    97%   { opacity: 0; }
+  }
+
+  /* ---------- 通用动画 ---------- */
+  .fb { transform-box: fill-box; }
+
+  /* 云：缓慢横移 */
+  .cloud { animation: drift 70s ease-in-out infinite alternate; }
+  .cloud.c2 { animation-duration: 95s; animation-direction: alternate-reverse; }
+  .cloud.c3 { animation-duration: 120s; }
+  @keyframes drift { from { transform: translateX(-60px); } to { transform: translateX(80px); } }
+
+  /* 虚化光斑：呼吸 */
+  .bk { animation: bkPulse 7s ease-in-out infinite; }
+  @keyframes bkPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+
+  /* 窗户灯光：偶尔闪烁 */
+  .tw { animation: twinkle 5s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: .9; } 45% { opacity: .2; } 55% { opacity: .85; } }
+
+  /* 台灯与屏幕光晕：轻微呼吸 */
+  .breathe { animation: breathe 5s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
+
+  /* 猫：呼吸 / 尾巴 / 点头 / 眨眼 / 耳朵抖动 */
+  .cat-body { transform-origin: 50% 100%; animation: catBreath 3.4s ease-in-out infinite; }
+  @keyframes catBreath { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.02); } }
+
+  .cat-tail { transform-origin: 100% 100%; animation: tailSway 3.6s ease-in-out infinite alternate; }
+  @keyframes tailSway { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
+
+  .cat-head { transform-origin: 50% 90%; animation: nod 5.2s ease-in-out infinite; }
+  @keyframes nod { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(2deg); } }
+
+  .eye-blink { transform-origin: 50% 50%; animation: blink 4.8s infinite; }
+  @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } 97% { transform: scaleY(1); } }
+
+  .ear-twitch { transform-origin: 50% 100%; animation: ear 7s infinite; }
+  @keyframes ear { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(9deg); } 92% { transform: rotate(-3deg); } 95% { transform: rotate(0); } }
+
+  /* 咖啡热气 */
+  .steam { opacity: 0; animation: steam 4.2s ease-in-out infinite; }
+  .steam.s2 { animation-delay: -1.4s; }
+  .steam.s3 { animation-delay: -2.8s; }
+  @keyframes steam {
+    0%   { opacity: 0;  transform: translateY(6px)   scaleX(.9); }
+    25%  { opacity: .6; }
+    100% { opacity: 0;  transform: translateY(-26px) scaleX(1.15); }
+  }
+
+  /* 路由器指示灯 */
+  .led { animation: led 1.6s steps(1) infinite; }
+  .led.l2 { animation-duration: 2.3s; animation-delay: -.4s; }
+  .led.l3 { animation-duration: .9s; }
+  .led.l4 { animation-duration: 3.1s; animation-delay: -1.2s; }
+  @keyframes led { 0% { opacity: 1; } 50% { opacity: .15; } }
+</style>
+</head>
+<body>
+
+<!-- ================= 背景：夜空、城市、光斑 ================= -->
+<svg id="bgSvg" class="layer" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="0" y1="-300" x2="0" y2="500">
+      <stop offset="0"   stop-color="#05080f"/>
+      <stop offset=".55" stop-color="#0d1530"/>
+      <stop offset=".85" stop-color="#1b2247"/>
+      <stop offset="1"   stop-color="#33345c"/>
+    </linearGradient>
+    <radialGradient id="cloudG">
+      <stop offset="0"  stop-color="#7c8fd0" stop-opacity=".22"/>
+      <stop offset="1"  stop-color="#7c8fd0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bkA"><stop offset="0" stop-color="#fbbf24" stop-opacity=".6"/><stop offset=".55" stop-color="#fbbf24" stop-opacity=".22"/><stop offset="1" stop-color="#fbbf24" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bkB"><stop offset="0" stop-color="#fb7185" stop-opacity=".55"/><stop offset=".55" stop-color="#fb7185" stop-opacity=".2"/><stop offset="1" stop-color="#fb7185" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bkC"><stop offset="0" stop-color="#38bdf8" stop-opacity=".5"/><stop offset=".55" stop-color="#38bdf8" stop-opacity=".2"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bkD"><stop offset="0" stop-color="#a78bfa" stop-opacity=".5"/><stop offset=".55" stop-color="#a78bfa" stop-opacity=".2"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+    <linearGradient id="haze" gradientUnits="userSpaceOnUse" x1="0" y1="380" x2="0" y2="520">
+      <stop offset="0" stop-color="#6b7cc4" stop-opacity="0"/>
+      <stop offset="1" stop-color="#6b7cc4" stop-opacity=".22"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="-1600" y="-1400" width="4000" height="1920" fill="url(#sky)"/>
+
+  <g id="clouds">
+    <ellipse class="cloud"    cx="160" cy="40"  rx="360" ry="70" fill="url(#cloudG)"/>
+    <ellipse class="cloud c2" cx="620" cy="-20" rx="420" ry="80" fill="url(#cloudG)"/>
+    <ellipse class="cloud c3" cx="380" cy="190" rx="460" ry="60" fill="url(#cloudG)"/>
+    <ellipse class="cloud c2" cx="-120" cy="150" rx="300" ry="55" fill="url(#cloudG)"/>
+    <ellipse class="cloud"    cx="940" cy="170" rx="320" ry="55" fill="url(#cloudG)"/>
+  </g>
+
+  <g id="farCity"></g>
+  <g id="farWin"></g>
+  <rect x="-1600" y="380" width="4000" height="140" fill="url(#haze)"/>
+  <g id="nearCity"></g>
+  <g id="nearWin"></g>
+  <g id="bokeh"></g>
+</svg>
+
+<!-- ================= 雨幕：斜向雨丝 + 玻璃上滑落的水珠 ================= -->
+<canvas id="rain" class="layer"></canvas>
+
+<!-- ================= 前景：书桌与小物 ================= -->
+<svg id="fgSvg" class="layer" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="雨夜里，一只美短虎斑猫坐在台灯和笔记本电脑旁">
+  <defs>
+    <linearGradient id="desk" gradientUnits="userSpaceOnUse" x1="0" y1="500" x2="0" y2="700">
+      <stop offset="0"  stop-color="#2d2540"/>
+      <stop offset=".4" stop-color="#1d182b"/>
+      <stop offset="1"  stop-color="#110e1a"/>
+    </linearGradient>
+    <linearGradient id="furGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E5E7EB"/>
+      <stop offset="1" stop-color="#9CA3AF"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0"  stop-color="#fcd34d" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#f59e0b" stop-opacity=".16"/>
+      <stop offset="1"  stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lampCone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fde68a" stop-opacity=".30"/>
+      <stop offset="1" stop-color="#fde68a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="screenGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0"  stop-color="#38bdf8" stop-opacity=".34"/>
+      <stop offset=".55" stop-color="#38bdf8" stop-opacity=".10"/>
+      <stop offset="1"  stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="screenBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1c2b"/>
+      <stop offset="1" stop-color="#08121c"/>
+    </linearGradient>
+    <linearGradient id="mugG" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#e7c98a"/>
+    </linearGradient>
+    <linearGradient id="lampShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fcd34d"/>
+      <stop offset="1" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 书桌（向四周延伸，铺满任意屏幕） -->
+  <rect x="-1600" y="500" width="4000" height="1200" fill="url(#desk)"/>
+  <rect x="-1600" y="500" width="4000" height="2.5" fill="#6b5a8a" opacity=".55"/>
+  <g stroke="#ffffff" stroke-width="1" opacity=".035">
+    <line x1="-1600" y1="540" x2="2400" y2="540"/>
+    <line x1="-1600" y1="585" x2="2400" y2="585"/>
+    <line x1="-1600" y1="640" x2="2400" y2="640"/>
+  </g>
+
+  <g id="props" transform="translate(-40 0)">
+
+    <!-- 台灯与暖光 -->
+    <g id="lamp">
+      <ellipse class="breathe" cx="200" cy="505" rx="150" ry="14" fill="url(#lampGlow)"/>
+      <polygon class="breathe" points="154,386 206,386 110,500 270,500" fill="url(#lampCone)"/>
+      <ellipse cx="140" cy="498" rx="32" ry="5.5" fill="#262a38"/>
+      <path d="M140,496 L140,432 L178,382" fill="none" stroke="#3b4256" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="140" cy="432" r="4" fill="#4a5268"/>
+      <path d="M152,390 Q180,352 210,390 Z" fill="url(#lampShade)" stroke="#b45309" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse class="breathe" cx="181" cy="391" rx="12" ry="4.5" fill="#fff7c2"/>
+    </g>
+
+    <!-- 笔记本电脑 -->
+    <g id="laptop">
+      <ellipse class="breathe" cx="500" cy="440" rx="250" ry="150" fill="url(#screenGlow)"/>
+      <ellipse cx="500" cy="506" rx="170" ry="9" fill="#38bdf8" opacity=".13"/>
+      <rect x="385" y="338" width="230" height="150" rx="9" fill="#0f1524" stroke="#3a4666" stroke-width="1.5"/>
+      <rect x="394" y="347" width="212" height="132" rx="3" fill="url(#screenBg)"/>
+      <g fill="#fb7185"><circle cx="402" cy="355" r="2.3"/></g>
+      <g fill="#fbbf24"><circle cx="410" cy="355" r="2.3"/></g>
+      <g fill="#34d399"><circle cx="418" cy="355" r="2.3"/></g>
+      <text x="598" y="358" text-anchor="end" font-size="7" fill="#64748b" font-family="ui-monospace,Menlo,Consolas,monospace">ops@gao ~ </text>
+      <line x1="394" y1="362" x2="606" y2="362" stroke="#1e3a52" stroke-width="1"/>
+      <text id="term" x="402" y="376" font-size="9" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'PingFang SC','Microsoft YaHei',monospace" xml:space="preserve"></text>
+      <path d="M368,488 L632,488 L642,500 L358,500 Z" fill="#2a3144"/>
+      <rect x="368" y="488" width="264" height="2" fill="#4a5578" opacity=".7"/>
+      <rect x="470" y="493" width="60" height="3" rx="1.5" fill="#1b2132"/>
+    </g>
+
+    <!-- 咖啡杯与热气 -->
+    <g id="mug">
+      <ellipse cx="678" cy="500" rx="26" ry="4" fill="#000" opacity=".35"/>
+      <path d="M696,470 q16,2 14,15 q-2,11 -14,10" fill="none" stroke="#e7c98a" stroke-width="5" stroke-linecap="round"/>
+      <rect x="660" y="462" width="38" height="38" rx="7" fill="url(#mugG)"/>
+      <ellipse cx="679" cy="463" rx="19" ry="4.5" fill="#6b3f23"/>
+      <ellipse cx="679" cy="462.5" rx="15" ry="2.6" fill="#8a5632"/>
+      <path d="M668,476 h22" stroke="#d6a95f" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+      <g fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round">
+        <path class="steam fb"    d="M671,452 q-5,-8 0,-15 q5,-7 0,-14"/>
+        <path class="steam s2 fb" d="M680,452 q5,-8 0,-15 q-5,-7 0,-14"/>
+        <path class="steam s3 fb" d="M689,452 q-5,-8 0,-15 q5,-7 0,-14"/>
+      </g>
+    </g>
+
+    <!-- 路由器 / NAS：运维的小浪漫 -->
+    <g id="router">
+      <line x1="768" y1="482" x2="774" y2="452" stroke="#3a4666" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="774" cy="451" r="2.5" fill="#4a5578"/>
+      <rect x="728" y="480" width="56" height="20" rx="4" fill="#1e2433" stroke="#3a4666" stroke-width="1.2"/>
+      <circle class="led"    cx="738" cy="490" r="2" fill="#34d399"/>
+      <circle class="led l2" cx="747" cy="490" r="2" fill="#34d399"/>
+      <circle class="led l3" cx="756" cy="490" r="2" fill="#fbbf24"/>
+      <circle class="led l4" cx="765" cy="490" r="2" fill="#38bdf8"/>
+    </g>
+
+    <!-- 美短虎斑猫 -->
+    <g id="cat" transform="translate(290 500)">
+      <ellipse cx="-2" cy="2" rx="66" ry="5.5" fill="#000" opacity=".38"/>
+
+      <g class="cat-tail fb">
+        <path d="M-46,-12 C-88,-4 -104,-44 -84,-72" fill="none" stroke="url(#furGrad)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M-46,-12 C-88,-4 -104,-44 -84,-72" fill="none" stroke="#475569" stroke-width="14" stroke-linecap="round" stroke-dasharray="5 9" stroke-dashoffset="-4" opacity=".75"/>
+        <circle cx="-84" cy="-72" r="7" fill="#475569"/>
+      </g>
+
+      <g class="cat-body">
+        <path d="M-52,0 C-58,-44 -42,-94 -4,-100 C30,-104 52,-70 50,-34 C49,-14 42,0 30,0 Z" fill="url(#furGrad)"/>
+        <path d="M30,-96 C46,-80 52,-52 46,-28 C44,-14 38,-4 30,-2 C36,-30 34,-70 24,-98 Z" fill="#f8fafc"/>
+        <ellipse cx="-24" cy="-26" rx="32" ry="26" fill="#cbd5e1" opacity=".55"/>
+        <g stroke="#475569" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".85">
+          <path d="M-46,-72 L-32,-68"/><path d="M-50,-54 L-34,-52"/><path d="M-52,-36 L-38,-36"/>
+          <path d="M-44,-18 q8,6 8,16"/><path d="M-30,-8 q6,4 6,8"/>
+        </g>
+        <rect x="18" y="-48" width="15" height="48" rx="7.5" fill="url(#furGrad)"/>
+        <rect x="35" y="-48" width="15" height="48" rx="7.5" fill="url(#furGrad)"/>
+        <g stroke="#475569" stroke-width="2" stroke-linecap="round" opacity=".8">
+          <path d="M18,-32 h9"/><path d="M18,-22 h9"/><path d="M41,-32 h9"/><path d="M41,-22 h9"/>
+        </g>
+        <ellipse cx="25.5" cy="-3" rx="10" ry="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width=".9"/>
+        <ellipse cx="42.5" cy="-3" rx="10" ry="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width=".9"/>
+        <path d="M23,-3 v-3 M28,-3 v-3 M40,-3 v-3 M45,-3 v-3" stroke="#94a3b8" stroke-width=".9" stroke-linecap="round"/>
+      </g>
+
+      <g transform="rotate(5 26 -92)">
+        <g class="cat-head fb">
+          <g class="ear-twitch fb">
+            <path d="M46,-147 L76,-171 L64,-126 Z" fill="url(#furGrad)" stroke="#64748b" stroke-width="1" stroke-linejoin="round"/>
+            <path d="M52,-141 L69,-160 L62,-134 Z" fill="#fbcfe8"/>
+          </g>
+          <path d="M-3,-128 L-8,-169 L22,-147 Z" fill="url(#furGrad)" stroke="#64748b" stroke-width="1" stroke-linejoin="round"/>
+          <path d="M1,-132 L-3,-158 L16,-144 Z" fill="#fbcfe8"/>
+
+          <ellipse cx="26" cy="-118" rx="37" ry="30" fill="url(#furGrad)"/>
+          <g stroke="#475569" stroke-width="2.3" stroke-linecap="round" fill="none">
+            <path d="M20,-147 L22,-137"/><path d="M26,-148 L26,-136"/><path d="M32,-147 L30,-137"/>
+            <path d="M-8,-120 L2,-118"/><path d="M-8,-110 L3,-110"/>
+            <path d="M62,-120 L52,-118"/><path d="M62,-110 L51,-110"/>
+          </g>
+          <ellipse cx="30" cy="-102" rx="13" ry="9" fill="#f8fafc"/>
+          <ellipse cx="5"  cy="-104" rx="6" ry="3.4" fill="#fda4af" opacity=".5"/>
+          <ellipse cx="53" cy="-104" rx="6" ry="3.4" fill="#fda4af" opacity=".5"/>
+
+          <g class="eye-blink fb">
+            <ellipse cx="14" cy="-120" rx="6.2" ry="7.6" fill="#a3e635" stroke="#1e293b" stroke-width="1.1"/>
+            <ellipse cx="16.2" cy="-120" rx="2.4" ry="5.6" fill="#0f172a"/>
+            <circle cx="17.8" cy="-123.4" r="1.8" fill="#fff"/>
+            <ellipse cx="42" cy="-120" rx="6.2" ry="7.6" fill="#a3e635" stroke="#1e293b" stroke-width="1.1"/>
+            <ellipse cx="44.2" cy="-120" rx="2.4" ry="5.6" fill="#0f172a"/>
+            <circle cx="45.8" cy="-123.4" r="1.8" fill="#fff"/>
+          </g>
+          <path d="M26.5,-110 L33.5,-110 L30,-105.5 Z" fill="#f9a8d4" stroke="#db2777" stroke-width=".6" stroke-linejoin="round"/>
+          <path d="M30,-105.5 v2 M24,-102 q3,3.6 6,-.5 q3,4.1 6,.5" fill="none" stroke="#475569" stroke-width="1.2" stroke-linecap="round"/>
+          <g stroke="#e2e8f0" stroke-width=".9" stroke-linecap="round" opacity=".85">
+            <line x1="46" y1="-103" x2="70" y2="-108"/><line x1="46" y1="-100" x2="71" y2="-98"/><line x1="46" y1="-97" x2="68" y2="-90"/>
+            <line x1="14" y1="-103" x2="-10" y2="-108"/><line x1="14" y1="-100" x2="-11" y2="-98"/>
+          </g>
+          <!-- 小项圈与铃铛：呼应博客里的黄色 -->
+          <path d="M3,-94 Q27,-81 53,-94 L51,-88 Q27,-75 5,-88 Z" fill="#fde047" stroke="#ca8a04" stroke-width="1"/>
+          <circle cx="28" cy="-79" r="5" fill="#fbbf24" stroke="#ca8a04" stroke-width="1"/>
+          <path d="M25,-79 h6" stroke="#ca8a04" stroke-width="1"/>
+        </g>
+      </g>
+    </g>
+
+  </g>
+</svg>
+
+<div class="layer flash"></div>
+<div class="layer vignette"></div>
+
+<script>
+(() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+
+  /* ---------- 工具：固定种子随机数，每次打开画面一致 ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* ---------- 城市天际线（远、近两层）与亮着的窗户 ---------- */
+  function skyline(gBuild, gWin, seed, cfg) {
+    const r = mulberry32(seed);
+    let x = -1100;
+    while (x < 1900) {
+      const w = cfg.wMin + r() * (cfg.wMax - cfg.wMin);
+      const h = cfg.hMin + r() * (cfg.hMax - cfg.hMin);
+      const top = 520 - h;
+      el('rect', { x: x.toFixed(1), y: top.toFixed(1), width: w.toFixed(1), height: h.toFixed(1), fill: cfg.fill }, gBuild);
+      // 偶尔加一根天线
+      if (r() < 0.22) {
+        el('rect', { x: (x + w / 2 - 1).toFixed(1), y: (top - 16).toFixed(1), width: 2, height: 16, fill: cfg.fill }, gBuild);
+      }
+      // 窗户：小方块，随机点亮
+      for (let wy = top + 8; wy < 500; wy += 11) {
+        for (let wx = x + 5; wx < x + w - 6; wx += 9) {
+          if (r() < cfg.lit) {
+            const win = el('rect', {
+              x: wx.toFixed(1), y: wy.toFixed(1), width: 3.4, height: 4.6,
+              fill: r() < 0.82 ? '#fbbf24' : '#7dd3fc', opacity: cfg.op
+            }, gWin);
+            if (r() < 0.16) {
+              win.setAttribute('class', 'tw');
+              win.style.animationDelay = (-r() * 5).toFixed(2) + 's';
+              win.style.animationDuration = (3.5 + r() * 5).toFixed(2) + 's';
+            }
+          }
+        }
+      }
+      x += w + (cfg.gap || 0) + r() * 6;
+    }
+  }
+  skyline($('farCity'),  $('farWin'),  11, { wMin: 34, wMax: 78, hMin: 90, hMax: 220, fill: '#141d38', lit: 0.12, op: 0.45 });
+  skyline($('nearCity'), $('nearWin'), 29, { wMin: 44, wMax: 96, hMin: 50, hMax: 130, fill: '#0b1122', lit: 0.16, op: 0.8  });
+
+  /* ---------- 虚化光斑（雨夜车灯、霓虹的感觉） ---------- */
+  (function () {
+    const g = $('bokeh'), r = mulberry32(77), ids = ['bkA', 'bkB', 'bkC', 'bkD', 'bkA'];
+    for (let i = 0; i < 34; i++) {
+      const c = el('circle', {
+        cx: (-700 + r() * 2200).toFixed(1),
+        cy: (370 + r() * 140).toFixed(1),
+        r:  (9 + r() * 26).toFixed(1),
+        fill: 'url(#' + ids[(r() * ids.length) | 0] + ')',
+        class: 'bk'
+      }, g);
+      c.style.animationDelay = (-r() * 7).toFixed(2) + 's';
+      c.style.animationDuration = (5 + r() * 5).toFixed(2) + 's';
+    }
+  })();
+
+  /* ---------- 终端屏幕：逐字打字 ---------- */
+  const term = $('term');
+  const script = [
+    { cmd: 'whoami',                 out: '失忆的普信男' },
+    { cmd: 'uptime',                 out: 'up 15 years, 0 regrets' },
+    { cmd: 'systemctl status blog',  out: '● active (running)' },
+    { cmd: 'echo $MOOD',             out: 'rainy, but cozy' }
+  ];
+  let lines = [], cursorOn = true;
+  const MAX_LINES = 7, LINE_H = 13.5, TOP = 376;
+
+  function render() {
+    while (term.firstChild) term.removeChild(term.firstChild);
+    const shown = lines.slice(-MAX_LINES);
+    shown.forEach((L, i) => {
+      const y = TOP + i * LINE_H;
+      if (L.cls === 'cmd') {
+        const p = el('tspan', { x: 402, y: y, fill: '#fbbf24' }, term); p.textContent = '$ ';
+        const t = el('tspan', { fill: '#e2e8f0' }, term); t.textContent = L.t;
+      } else {
+        const t = el('tspan', { x: 402, y: y, fill: '#5eead4' }, term); t.textContent = L.t;
+      }
+    });
+    // 闪烁光标
+    const c = el('tspan', { fill: '#e2e8f0', opacity: cursorOn ? 1 : 0 }, term);
+    c.textContent = '▌';
+  }
+  setInterval(() => { cursorOn = !cursorOn; render(); }, 520);
+
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
+  (async function run() {
+    for (;;) {
+      lines = [];
+      render();
+      await sleep(900);
+      for (const step of script) {
+        const L = { t: '', cls: 'cmd' };
+        lines.push(L);
+        for (const ch of step.cmd) {
+          L.t += ch; render();
+          await sleep(55 + Math.random() * 70);
+        }
+        await sleep(280);
+        lines.push({ t: step.out, cls: 'out' });
+        render();
+        await sleep(1100);
+      }
+      await sleep(2800);
+    }
+  })();
+
+  /* ---------- 雨幕画布：斜向雨丝 + 玻璃水珠 ---------- */
+  const cv = $('rain'), ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, deskFrac = 0.83;
+  let streaks = [], drops = [];
+
+  function initRain() {
+    const nS = Math.min(240, Math.round(W * H / 8500));
+    const nD = Math.min(70, Math.round(W * H / 30000));
+    streaks = Array.from({ length: nS }, () => ({
+      x: Math.random() * (W + 200), y: Math.random() * H,
+      l: 10 + Math.random() * 22, v: 9 + Math.random() * 11, a: 0.12 + Math.random() * 0.28
+    }));
+    drops = Array.from({ length: nD }, () => newDrop(true));
+  }
+  function newDrop(init) {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H * deskFrac * (init ? 1 : 0.4),
+      r: 1.4 + Math.random() * 3.2,
+      vy: 0, rest: (Math.random() * 240) | 0, len: 0
+    };
+  }
+
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = 'round';
+    // 雨丝
+    for (const s of streaks) {
+      s.y += s.v * dpr * 0.6; s.x -= s.v * dpr * 0.6 * 0.2;
+      if (s.y > H) { s.y = -s.l * dpr; s.x = Math.random() * (W + 200); }
+      if (s.x < -20) s.x = W + 20;
+      ctx.strokeStyle = 'rgba(190,208,255,' + s.a + ')';
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + s.l * dpr * 0.2, s.y - s.l * dpr);
+      ctx.stroke();
+    }
+    // 玻璃水珠：积累、滑落、停顿
+    const limit = H * deskFrac;
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i];
+      if (d.rest > 0) { d.rest--; d.len *= 0.96; }
+      else {
+        d.vy += 0.012 * d.r * dpr;
+        d.y += d.vy;
+        d.len = Math.min(d.len + d.vy, 46 * dpr);
+        if (Math.random() < 0.018) { d.vy = 0; d.rest = (Math.random() * 140) | 0; }
+      }
+      if (d.y > limit) { drops[i] = newDrop(false); continue; }
+      const r = d.r * dpr;
+      if (d.len > 2) {
+        ctx.strokeStyle = 'rgba(200,220,255,0.07)';
+        ctx.lineWidth = r * 0.9;
+        ctx.beginPath(); ctx.moveTo(d.x, d.y - d.len); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(190,212,255,0.10)';
+      ctx.strokeStyle = 'rgba(225,238,255,0.30)';
+      ctx.lineWidth = 1 * dpr;
+      ctx.beginPath(); ctx.ellipse(d.x, d.y, r * 0.85, r * 1.15, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.arc(d.x - r * 0.3, d.y - r * 0.4, Math.max(0.6, r * 0.22), 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- 自适应视口：扩展世界坐标，铺满任意屏幕 ---------- */
+  function fit() {
+    const w = window.innerWidth, h = window.innerHeight, a = w / h;
+    let vw, vh;
+    if (a >= 4 / 3) { vh = 600; vw = 600 * a; } else { vw = 800; vh = 800 / a; }
+    const x0 = 400 - vw / 2;
+    const y0 = Math.min(300 - vh / 2, 600 - vh + 40);   // 竖屏时让书桌贴底，上方留给夜空
+    const vb = `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`;
+    $('bgSvg').setAttribute('viewBox', vb);
+    $('fgSvg').setAttribute('viewBox', vb);
+    deskFrac = (500 - y0) / vh;           // 书桌台面在屏幕中的位置，水珠只出现在窗玻璃范围内
+
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.width = Math.round(w * dpr);
+    H = cv.height = Math.round(h * dpr);
+    initRain();
+  }
+  window.addEventListener('resize', fit);
+  fit();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
