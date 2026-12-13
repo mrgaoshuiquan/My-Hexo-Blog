@@ -36,7 +36,10 @@ archive_dir: archives
 category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
+# 这些文件不让 Hexo 渲染，原样复制到网站里
+# 猫咪动画是一个完整的 HTML 页面，不能被 Hexo 当成文章处理
 skip_render:
+  - cat/*.html
 
 # Writing
 new_post_name: :title.md # File name of new posts

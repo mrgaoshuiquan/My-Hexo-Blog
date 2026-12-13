@@ -89,7 +89,10 @@ inject:
     - <link rel="stylesheet" href="/css/custom.css">
 
   bottom:
+  # 烟花特效（原有）
     - <script src="/js/fireworks.js"></script>
+  # 首页猫咪动画（新增）
+    - <script src="/js/cat-header.js"></script> 
 
 # 字体
 font:
